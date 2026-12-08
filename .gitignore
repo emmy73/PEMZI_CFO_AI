@@ -1,0 +1,31 @@
+# Confidential configuration
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Confidential data and reports
+data/
+private_data/
+sample_data/
+uploads/
+outputs/
+logs/
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.docx
