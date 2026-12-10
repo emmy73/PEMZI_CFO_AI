@@ -104,3 +104,74 @@ st.caption(
     "Illustrative financial analysis. "
     "Not a certified financial assessment."
 )
+
+from ai_engine import analyze_financials
+
+st.divider()
+
+st.header("PEMZI AI Financial Copilot")
+
+provider = st.selectbox(
+    "Select AI Engine",
+    ["openai", "ollama"]
+)
+
+authorized = st.checkbox(
+    "I confirm this is synthetic test data"
+)
+
+if st.button("Generate AI Financial Analysis"):
+
+    if not authorized:
+        st.warning("Use synthetic test data only.")
+
+    else:
+        try:
+            with st.spinner("Analyzing financial data..."):
+
+                result = analyze_financials(
+                    metrics=metrics,
+                    provider=provider,
+                    cloud_allowed=authorized
+                )
+
+            analysis = result["analysis"]
+
+            st.subheader("Executive Summary")
+            st.write(analysis["executive_summary"])
+
+            st.subheader("Key Risks")
+
+            for risk in analysis["key_risks"]:
+                st.write("-", risk)
+
+            st.subheader("Management Recommendations")
+
+            for action in analysis["recommendations"]:
+                st.write("-", action)
+
+            st.subheader("Evidence")
+
+            for item in analysis["evidence"]:
+                st.write(item, metrics[item])
+
+            st.caption(
+                f"Model: {result['model']} | "
+                f"Time: {result['elapsed_seconds']} sec"
+            )
+
+            st.json(result["usage"])
+
+            st.warning("Draft — requires human review.")
+
+        except Exception as error:
+
+            st.error(
+                f"AI analysis failed: "
+                f"{type(error).__name__}"
+            )
+
+            st.info(
+                "Verified financial calculations "
+                "remain available."
+            )
