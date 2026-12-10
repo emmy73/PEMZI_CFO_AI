@@ -164,6 +164,18 @@ if st.button("Generate AI Financial Analysis"):
 
             st.warning("Draft — requires human review.")
 
+        # except Exception as error:
+
+        #     st.error(
+        #         f"AI analysis failed: "
+        #         f"{type(error).__name__}"
+        #     )
+
+        #     st.info(
+        #         "Verified financial calculations "
+        #         "remain available."
+        #     )
+        
         except Exception as error:
 
             st.error(
@@ -175,3 +187,10 @@ if st.button("Generate AI Financial Analysis"):
                 "Verified financial calculations "
                 "remain available."
             )
+
+            with st.expander("Technical Error Details"):
+
+                st.code(str(error))
+
+                if hasattr(error, "errors"):
+                    st.json(error.errors())
