@@ -1,0 +1,27 @@
+PEMZI STEP 6.10 OFFLINE BUILD VERIFICATION
+No live provider calls or Streamlit launch performed.
+
+Python 3.13.5
+...............................................................          [100%]
+63 passed in 0.16s
+Syntax compilation: PASS
+
+CLI mock full run (144 fixture attempts):
+MODE: mock 
+JSON: outputs/benchmark/a37183a0-5c8c-4cc4-8d19-b00a404bcfb4.json 
+EXCEL: outputs/benchmark/a37183a0-5c8c-4cc4-8d19-b00a404bcfb4.xlsx
+gpt-6-luna MOCK ONLY / PENDING technical=100.0 human review incomplete; cost per accepted output unavailable
+llama3.2:1b MOCK ONLY / PENDING technical=100.0 human review incomplete; cost per accepted output unavailable
+llama3.2:3b MOCK ONLY / PENDING technical=100.0 human review incomplete; cost per accepted output unavailable
+qwen2.5:3b MOCK ONLY / PENDING technical=100.0 human review incomplete; cost per accepted output unavailable
+Open the Streamlit workbench to review valid responses; no live model is ranked without human review.
+
+CLI faulty negative control:
+
+MODE: faulty 
+JSON: outputs/benchmark/f315efbb-d271-4368-aac9-48cae28c69e2.json 
+EXCEL: outputs/benchmark/f315efbb-d271-4368-aac9-48cae28c69e2.xlsx
+llama3.2:3b MOCK ONLY / REJECTED technical=59.8 accuracy below threshold; grounding below threshold; critical error or unsupported narrative; need complete 12-case, >=3-repeat run; human review incomplete; cost per accepted output unavailable
+Open the Streamlit workbench to review valid responses; no live model is ranked without human review.
+
+Generated Excel files passed ZIP archive integrity check.

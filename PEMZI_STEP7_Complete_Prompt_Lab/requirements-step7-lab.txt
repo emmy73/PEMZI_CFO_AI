@@ -1,0 +1,7 @@
+# Reuse compatible installed packages; no blanket upgrade required.
+pydantic>=2,<3
+python-dotenv>=1,<2
+openai>=1.66,<3
+ollama>=0.4,<1
+streamlit>=1.35,<2
+pytest>=8,<10

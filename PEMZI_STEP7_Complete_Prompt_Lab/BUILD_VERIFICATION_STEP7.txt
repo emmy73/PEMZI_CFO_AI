@@ -1,0 +1,10 @@
+PEMZI STEP 7 — offline build verification
+Environment: Linux, Python 3.13.5
+Automated tests: 73 passed, zero failures
+Python syntax compilation: PASS
+CLI mock: 8 domains x 5 cases x 3 repeats = 120 attempts, all passed; exit 0; MOCK_ONLY
+CLI faulty: 5 attempts, zero passed; exit 1 (intentional); MOCK_REJECTED
+Provider adapters exercised using stubs, not actual API or Ollama calls.
+Test coverage includes null/zero distinction, schema and evidence, injection patterns, versions, review gate, rollback, CPU settings, cloud authorization and error sanitization.
+Streamlit and Ollama packages not installed in build environment: no live UI or model tests.
+No access to user's private source repository or Windows runtime. No production release approved.
