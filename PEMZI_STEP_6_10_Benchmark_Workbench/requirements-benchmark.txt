@@ -1,0 +1,9 @@
+# Install only if imports are missing; keep your accepted PEMZI environment intact.
+pydantic>=2,<3
+python-dotenv>=1,<2
+openai>=1.68,<3
+ollama>=0.4,<2
+streamlit>=1.40,<2
+pandas>=2,<4
+XlsxWriter>=3,<4
+pytest>=8,<10
