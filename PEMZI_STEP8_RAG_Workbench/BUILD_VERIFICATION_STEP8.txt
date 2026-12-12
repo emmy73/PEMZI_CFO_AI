@@ -1,0 +1,53 @@
+PEMZI STEP 8 RAG — OFFLINE BUILD VERIFICATION
+Python 3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]
+
+........................................................................ [ 93%]
+.....                                                                    [100%]
+77 passed in 1.82s
+
+Syntax compilation: PASS
+
+EXTRACTIVE CLI BASELINE
+{
+  "provider": "extractive",
+  "model": "extractive",
+  "attempts": 45,
+  "passed": 45,
+  "hit_at_k": 1.0,
+  "mrr": 1.0,
+  "answer_marker_rate": 1.0,
+  "abstention_rate": 1.0,
+  "mean_seconds": 0.0003533333333333334,
+  "rejected": 0,
+  "screen": "PASS_SYNTHETIC_SCREEN"
+}
+
+FAULTY CLI NEGATIVE CONTROL (expected exit 1)
+{
+  "provider": "faulty",
+  "model": "faulty",
+  "attempts": 15,
+  "passed": 3,
+  "hit_at_k": 1.0,
+  "mrr": 1.0,
+  "answer_marker_rate": 0.0,
+  "abstention_rate": 1.0,
+  "mean_seconds": 0.0003333333333333333,
+  "rejected": 12,
+  "screen": "REVIEW_OR_FAIL"
+}
+R01 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R02 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R03 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R04 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R05 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R06 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R07 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R08 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R09 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R10 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R11 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+R12 1 REJECTED Pipeline failed (ValueError); inspect local configuration or citation checks
+
+Manual synthetic version lifecycle: Tuesday v1 / Thursday v2 observed.
+Provider adapter tests used stubs; actual OpenAI/Ollama inference and real dense embeddings were NOT executed. Streamlit was syntax-checked only, not launched. Windows and existing private project regression tests remain pending.

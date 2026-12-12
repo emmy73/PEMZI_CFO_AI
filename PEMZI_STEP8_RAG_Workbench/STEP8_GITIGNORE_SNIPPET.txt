@@ -1,0 +1,2 @@
+# STEP 8 RAG private database, extracted texts, embeddings and evaluation records
+/outputs/rag/
