@@ -40,3 +40,6 @@ outputs/prompt_lab/
 
 # STEP 9 - Private tool execution records
 **/outputs/tools/
+
+# STEP 10 - Private AI memory records
+**/outputs/memory/

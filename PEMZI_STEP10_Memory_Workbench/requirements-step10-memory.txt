@@ -1,0 +1,10 @@
+# Reuse your existing pemzi_cfo environment. Install only missing dependencies.
+streamlit>=1.40
+pytest>=8
+# Existing Step 8/9 integration dependencies:
+pydantic>=2
+python-dotenv
+httpx
+openai
+pypdf
+python-docx

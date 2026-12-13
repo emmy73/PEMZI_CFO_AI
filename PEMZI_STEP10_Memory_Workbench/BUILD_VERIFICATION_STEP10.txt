@@ -1,0 +1,8 @@
+PEMZI STEP 10 — Build verification
+Environment: Linux, Python 3.13.5
+New test suite: 82 passed in 2.00s, 0 failures
+Deterministic synthetic benchmark: 15 distinct scenarios, 3 repeats, 45/45 passed
+Integration: actual supplied Step 8 and Step 9 source archives imported; DRAFT_FOR_REVIEW; revenue 540, expense 420, unit NGN million, cited every Monday forecast policy.
+Prior archive regression tests (unmodified archive sources, not private repository): Step 8 77 passed; Step 9 68 passed.
+Python compileall: passed
+No live OpenAI/Ollama calls. Streamlit not installed in build environment; UI syntax compiled only. Windows and private repository not verified.
