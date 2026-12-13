@@ -29,3 +29,14 @@ logs/
 *.csv
 *.pdf
 *.docx
+# STEP 7 — Private prompt evaluation records
+outputs/prompt_lab/
+
+# Protect nested PEMZI knowledge databases
+**/outputs/rag/
+
+# Protect nested PEMZI knowledge databases
+**/outputs/rag/
+
+# STEP 9 - Private tool execution records
+**/outputs/tools/

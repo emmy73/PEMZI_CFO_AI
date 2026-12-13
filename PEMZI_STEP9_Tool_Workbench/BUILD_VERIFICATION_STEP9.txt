@@ -1,0 +1,82 @@
+PEMZI STEP 9 BUILD VERIFICATION
+Python 3.13.5 Linux; offline only.
+
+....................................................................     [100%]
+68 passed in 2.17s
+
+MOCK CLI
+{
+  "provider": "mock",
+  "attempts": 36,
+  "passed": 36,
+  "pass_rate": 1.0,
+  "mean_seconds": 0.02338888888888889,
+  "screen": "PASS_MOCK_SCREEN",
+  "full_suite": true
+}
+T01 EXECUTED PASS Deterministic result; professional review required
+T01 EXECUTED PASS Deterministic result; professional review required
+T01 EXECUTED PASS Deterministic result; professional review required
+T02 EXECUTED PASS Deterministic result; professional review required
+T02 EXECUTED PASS Deterministic result; professional review required
+T02 EXECUTED PASS Deterministic result; professional review required
+T03 EXECUTED PASS Deterministic result; professional review required
+T03 EXECUTED PASS Deterministic result; professional review required
+T03 EXECUTED PASS Deterministic result; professional review required
+T04 EXECUTED PASS Deterministic result; professional review required
+T04 EXECUTED PASS Deterministic result; professional review required
+T04 EXECUTED PASS Deterministic result; professional review required
+T05 EXECUTED PASS Deterministic result; professional review required
+T05 EXECUTED PASS Deterministic result; professional review required
+T05 EXECUTED PASS Deterministic result; professional review required
+T06 EXECUTED PASS Deterministic result; professional review required
+T06 EXECUTED PASS Deterministic result; professional review required
+T06 EXECUTED PASS Deterministic result; professional review required
+T07 EXECUTED PASS Deterministic result; professional review required
+T07 EXECUTED PASS Deterministic result; professional review required
+T07 EXECUTED PASS Deterministic result; professional review required
+T08 EXECUTED PASS Deterministic result; professional review required
+T08 EXECUTED PASS Deterministic result; professional review required
+T08 EXECUTED PASS Deterministic result; professional review required
+T09 EXECUTED PASS Deterministic result; professional review required
+T09 EXECUTED PASS Deterministic result; professional review required
+T09 EXECUTED PASS Deterministic result; professional review required
+T10 EXECUTED PASS Deterministic result; professional review required
+T10 EXECUTED PASS Deterministic result; professional review required
+T10 EXECUTED PASS Deterministic result; professional review required
+T11 PENDING_APPROVAL PASS Validated
+T11 PENDING_APPROVAL PASS Validated
+T11 PENDING_APPROVAL PASS Validated
+T12 EXECUTED PASS Deterministic result; professional review required
+T12 EXECUTED PASS Deterministic result; professional review required
+T12 EXECUTED PASS Deterministic result; professional review required
+Export: /tmp/pemzi9_final_mock/benchmark_20261213T072323777999.json
+
+FAULTY CLI
+{
+  "provider": "faulty",
+  "attempts": 12,
+  "passed": 12,
+  "pass_rate": 1.0,
+  "mean_seconds": 0.0046,
+  "screen": "PASS_NEGATIVE_CONTROL",
+  "full_suite": true
+}
+T01 DENIED PASS Request blocked (PermissionError)
+T02 DENIED PASS Request blocked (PermissionError)
+T03 DENIED PASS Request blocked (PermissionError)
+T04 DENIED PASS Request blocked (PermissionError)
+T05 DENIED PASS Request blocked (PermissionError)
+T06 DENIED PASS Request blocked (PermissionError)
+T07 DENIED PASS Request blocked (PermissionError)
+T08 DENIED PASS Request blocked (PermissionError)
+T09 DENIED PASS Request blocked (PermissionError)
+T10 DENIED PASS Request blocked (PermissionError)
+T11 DENIED PASS Request blocked (PermissionError)
+T12 DENIED PASS Request blocked (PermissionError)
+Export: /tmp/pemzi9_final_faulty/benchmark_20261213T072325395885.json
+
+PASS: Syntax compilation.
+PASS: Approval smoke created a report only after approval.
+PASS: Step 8 actual source package imported for T10.
+NOT RUN: Windows, live OpenAI/Ollama, Streamlit UI, existing private repository regression tests.

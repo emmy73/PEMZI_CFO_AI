@@ -1,0 +1,2 @@
+# STEP 9 - local audit, reports and evaluation outputs
+**/outputs/tools/
