@@ -43,3 +43,6 @@ outputs/prompt_lab/
 
 # STEP 10 - Private AI memory records
 **/outputs/memory/
+
+# STEP 11 - Private agent execution records
+**/outputs/agent/

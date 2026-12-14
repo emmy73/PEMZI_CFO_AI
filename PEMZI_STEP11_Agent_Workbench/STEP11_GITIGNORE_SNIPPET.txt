@@ -1,0 +1,2 @@
+# STEP 11 - private runtime state, reports and evidence
+**/outputs/agent/

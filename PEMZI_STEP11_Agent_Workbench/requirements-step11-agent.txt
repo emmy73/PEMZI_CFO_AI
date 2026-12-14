@@ -1,0 +1,9 @@
+# Reuse the existing pemzi_cfo environment. Install only missing packages.
+streamlit>=1.40
+pytest>=8
+pydantic>=2,<3
+python-dotenv
+httpx
+openai>=1.66
+pypdf
+python-docx

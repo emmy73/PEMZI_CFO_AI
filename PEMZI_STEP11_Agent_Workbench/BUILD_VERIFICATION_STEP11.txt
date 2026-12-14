@@ -1,0 +1,21 @@
+PEMZI STEP 11 — BUILD VERIFICATION
+Environment: Linux, Python 3.13.5. Original Step 8/9/10 ZIPs extracted into sibling directories.
+
+Final new test suite:
+$ python -m pytest tests/test_pemzi_agent.py -q
+66 passed in 6.46s
+
+Actual previous module regression runs (original archives, not the user's modified repo):
+Step 8: 77 passed in 3.67s
+Step 9: 68 passed in 1.28s
+Step 10: 82 passed in 3.20s
+Total prior tests: 227 passed.
+
+Final benchmark:
+$ python -m pemzi_agent.cli --benchmark --repeats 3 --export
+mode=deterministic_synthetic, distinct_cases=15, attempts=45, passed=45, pass_rate=1.0, screen=PASS_SYNTHETIC_SCREEN
+
+Actual smoke runs: all three periods completed for performance_review (7 steps); all three board_report runs stopped at WAITING_APPROVAL (7 steps), approved and resumed to COMPLETED (9 steps).
+Python compileall succeeded for agent package, app and tests.
+
+First test run exposed that the OpenAI SDK was not importable in the runtime; adapter tests were corrected to inject explicit SDK stubs instead of relying on installation. Final adapter tests simulate provider responses; no live provider calls performed. Streamlit not installed here; UI syntax checked, not launched. Windows execution and user's private repo not verified. No background worker, no production security assurance.
