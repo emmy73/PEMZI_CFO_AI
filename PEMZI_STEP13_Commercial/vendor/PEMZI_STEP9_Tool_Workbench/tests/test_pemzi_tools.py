@@ -16,10 +16,20 @@ def test_reference(e,cid):
     r=run_case(e,cid); assert r['passed'],r
     if cid=='T11': assert not (e.root/'reports').exists()
 
-@pytest.mark.parametrize('raw',['{"a":1,"a":2}','{"a":NaN}','{"a":Infinity}','{"a":-Infinity}','{',' '*50001])
+@pytest.mark.parametrize(
+    'raw',
+    [
+        '{"a":1,"a":2}',
+        '{"a":NaN}',
+        '{"a":Infinity}',
+        '{"a":-Infinity}',
+        '{',
+        pytest.param(' '*50001, id='oversized_json')
+    ]
+)
 def test_bad_json(raw):
-    with pytest.raises(ValueError): parse(raw)
-
+    with pytest.raises(ValueError):
+        parse(raw)
 @pytest.mark.parametrize('delta',[{'revenue':'500'},{'revenue':True},{'revenue':float('nan')},{'revenue':float('inf')},{'revenue':-1},{'current_assets':-1},{'current_liabilities':-1},{'operating_cost':-1},{'surprise':1},{'revenue':1e13}])
 def test_invalid_args(e,delta):
     r=e.submit('financial_ratios',CASES['T01'][2]|delta); assert r['status']=='DENIED'; assert r['args'] is None
