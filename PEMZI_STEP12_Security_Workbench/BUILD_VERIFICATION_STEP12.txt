@@ -1,0 +1,36 @@
+PEMZI STEP 12 BUILD VERIFICATION
+Python 3.13.5 | Linux
+
+New suite:
+...........................................................              [100%]
+59 passed in 9.28s
+
+Benchmark summary:
+{
+  "mode": "synthetic_security_controls",
+  "distinct_cases": 18,
+  "attempts": 54,
+  "passed": 54,
+  "screen": "PASS_SYNTHETIC_SCREEN"
+}
+
+rag regression:
+........................................................................ [ 93%]
+.....                                                                    [100%]
+77 passed in 2.24s
+
+tools regression:
+....................................................................     [100%]
+68 passed in 0.93s
+
+memory regression:
+........................................................................ [ 87%]
+..........                                                               [100%]
+82 passed in 2.05s
+
+agent regression:
+..................................................................       [100%]
+66 passed in 4.23s
+
+Actual Step 11 synthetic performance and approval-controlled board report executed; underlying Step 8/9/10 modules imported from original archives.
+No live AI provider calls. Streamlit unavailable in build runtime; UI not launched. No private repository or Windows execution inspected.

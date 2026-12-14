@@ -1,0 +1,4 @@
+# STEP 12 private security state and key material
+**/outputs/security/
+**/security.key
+**/security-anchor*.json

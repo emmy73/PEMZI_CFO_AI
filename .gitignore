@@ -46,3 +46,9 @@ outputs/prompt_lab/
 
 # STEP 11 - Private agent execution records
 **/outputs/agent/
+
+# STEP 12 - Private security state and key material
+
+**/outputs/security/
+**/security.key
+**/security-anchor*.json

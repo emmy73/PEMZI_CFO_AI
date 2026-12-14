@@ -1,0 +1,387 @@
+{
+  "mode": "synthetic_security_controls",
+  "distinct_cases": 18,
+  "attempts": 54,
+  "passed": 54,
+  "screen": "PASS_SYNTHETIC_SCREEN",
+  "results": [
+    {
+      "case": "AUTH",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0887
+    },
+    {
+      "case": "LOCK",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.2006
+    },
+    {
+      "case": "EXPIRY",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0581
+    },
+    {
+      "case": "REVOCATION",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0864
+    },
+    {
+      "case": "ROLE",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0659
+    },
+    {
+      "case": "TENANT",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1195
+    },
+    {
+      "case": "PROJECT",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1182
+    },
+    {
+      "case": "OWNER",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1156
+    },
+    {
+      "case": "APPROVAL",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1215
+    },
+    {
+      "case": "REJECTION",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1105
+    },
+    {
+      "case": "DUPLICATE",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.114
+    },
+    {
+      "case": "HALT",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1189
+    },
+    {
+      "case": "CIPHER",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0694
+    },
+    {
+      "case": "AUDIT",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0659
+    },
+    {
+      "case": "ANCHOR",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.2907
+    },
+    {
+      "case": "CONCURRENCY",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1793
+    },
+    {
+      "case": "QUARANTINE",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1193
+    },
+    {
+      "case": "INTEGRATION",
+      "repeat": 1,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.4212
+    },
+    {
+      "case": "AUTH",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0883
+    },
+    {
+      "case": "LOCK",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.218
+    },
+    {
+      "case": "EXPIRY",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0599
+    },
+    {
+      "case": "REVOCATION",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0856
+    },
+    {
+      "case": "ROLE",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0677
+    },
+    {
+      "case": "TENANT",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1144
+    },
+    {
+      "case": "PROJECT",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1197
+    },
+    {
+      "case": "OWNER",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1282
+    },
+    {
+      "case": "APPROVAL",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.124
+    },
+    {
+      "case": "REJECTION",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1189
+    },
+    {
+      "case": "DUPLICATE",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1135
+    },
+    {
+      "case": "HALT",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1281
+    },
+    {
+      "case": "CIPHER",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0687
+    },
+    {
+      "case": "AUDIT",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0646
+    },
+    {
+      "case": "ANCHOR",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0689
+    },
+    {
+      "case": "CONCURRENCY",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1684
+    },
+    {
+      "case": "QUARANTINE",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1182
+    },
+    {
+      "case": "INTEGRATION",
+      "repeat": 2,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.3494
+    },
+    {
+      "case": "AUTH",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0874
+    },
+    {
+      "case": "LOCK",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.2076
+    },
+    {
+      "case": "EXPIRY",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.062
+    },
+    {
+      "case": "REVOCATION",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0869
+    },
+    {
+      "case": "ROLE",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0686
+    },
+    {
+      "case": "TENANT",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1223
+    },
+    {
+      "case": "PROJECT",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.12
+    },
+    {
+      "case": "OWNER",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1216
+    },
+    {
+      "case": "APPROVAL",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1213
+    },
+    {
+      "case": "REJECTION",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1163
+    },
+    {
+      "case": "DUPLICATE",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1168
+    },
+    {
+      "case": "HALT",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1159
+    },
+    {
+      "case": "CIPHER",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0643
+    },
+    {
+      "case": "AUDIT",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0629
+    },
+    {
+      "case": "ANCHOR",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.0688
+    },
+    {
+      "case": "CONCURRENCY",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.166
+    },
+    {
+      "case": "QUARANTINE",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.1177
+    },
+    {
+      "case": "INTEGRATION",
+      "repeat": 3,
+      "passed": true,
+      "reason": "Expected control outcome",
+      "seconds": 0.3696
+    }
+  ]
+}

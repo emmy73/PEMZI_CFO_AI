@@ -1,0 +1,10 @@
+argon2-cffi>=23.1
+cryptography>=42
+streamlit>=1.49
+pytest>=8
+pydantic>=2
+python-dotenv
+httpx
+openai
+pypdf
+python-docx
