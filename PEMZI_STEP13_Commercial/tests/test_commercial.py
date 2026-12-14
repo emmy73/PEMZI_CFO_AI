@@ -21,7 +21,7 @@ def approved(g,t):
 
 def test_reference():
     r=analyze(parse_csv(CSV)); t=r['total']; assert t['revenue']=='1620.0000' and t['operating_profit']=='350.0000' and t['budget_profit']=='400.0000' and t['profit_variance']=='-50.0000';assert [x['profit_variance'] for x in r['monthly']]==['10.0000','-20.0000','-40.0000'];assert t['operating_margin_pct']=='21.6049'
-@pytest.mark.parametrize('text',[HEADER,HEADER+'2026-13,1,2,3,4',HEADER+'2026-01,-1,2,3,4',HEADER+'2026-01,NaN,2,3,4',HEADER+'2026-01,1e2,2,3,4',HEADER+'2026-01,=1+1,2,3,4',HEADER+'2026-01,1,2,3,4\n2026-01,1,2,3,4',HEADER+'2026-01,1,2,3',HEADER+'2026-01,1000000001,2,3,4',HEADER+'2026-01,0.00001,2,3,4','wrong,header\n1,2','a'*100001])
+@pytest.mark.parametrize('text',[HEADER,HEADER+'2026-13,1,2,3,4',HEADER+'2026-01,-1,2,3,4',HEADER+'2026-01,NaN,2,3,4',HEADER+'2026-01,1e2,2,3,4',HEADER+'2026-01,=1+1,2,3,4',HEADER+'2026-01,1,2,3,4\n2026-01,1,2,3,4',HEADER+'2026-01,1,2,3',HEADER+'2026-01,1000000001,2,3,4',HEADER+'2026-01,0.00001,2,3,4','wrong,header\n1,2',pytest.param('a'*100001, id='oversized_csv')])
 def test_invalid_csv(text):
     with pytest.raises(ValueError):parse_csv(text)
 def test_zero_and_gap():
