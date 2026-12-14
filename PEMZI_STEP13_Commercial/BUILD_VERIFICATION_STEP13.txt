@@ -1,0 +1,32 @@
+PEMZI CFO AI — STEP 13 build verification (local pilot RC1)
+Build environment: Linux, Python 3.13.5. No Windows or graphical browser rendering test.
+
+New integrated application pytest suite: 38 passed (9.83s).
+Earlier original packaged source suites, executed independently:
+STEP 6 benchmark: 63 passed (0.23s)
+STEP 7 prompt lab: 73 passed (0.28s)
+STEP 8 RAG: 77 passed (2.54s)
+STEP 9 tools: 68 passed (1.06s)
+STEP 10 memory: 82 passed (3.11s)
+STEP 11 agent: 66 passed (4.45s)
+STEP 12 security: 59 passed (9.75s)
+Original-suite total: 488 passed. Combined recorded new + original test passes: 526.
+Regression tests run in separate processes against archived source, not user's private repository.
+
+Offline operator QA: 12/12 mock model attempts; 40/40 mock prompt attempts across 8 domains.
+No live OpenAI/Ollama model inference or API charges; mock results are not live model qualification.
+
+Actual local Uvicorn server smoke test at 127.0.0.1:8509 using disposable DB/key:
+PASS CLI initialization, HTTP login, multipart CSV upload, reviewer login and approval, PDF download.
+New suite also tested Excel/Word/PDF/JSON export by parsing produced content, cross-tenant/project/owner denial,
+role restrictions, approval/rejection and concurrent approval, duplicate canonical data, encrypted tamper rejection,
+policy approval/supersession/retirement, scoped extractive RAG, preference expiry and forgetting,
+CSRF, exact origin, host check, upload bounds, XSS escaping, session revocation, demo separation,
+actual original agent board workflow and offline QA.
+
+Reference dataset total (NGN million): revenue 1620; expense 1270; profit 350; budget profit 400;
+profit variance -50; operating margin 21.6049%; monthly profit variance +10/-20/-40.
+
+Limitations: actual Windows dependency install, graphical browser presentation, private repository,
+production TLS, MFA, OS isolation, full encryption, penetration testing, data protection compliance and commercial deployment unverified.
+No real client data was processed. This is a bounded release candidate, not a production security certification.

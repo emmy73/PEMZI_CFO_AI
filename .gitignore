@@ -52,3 +52,8 @@ outputs/prompt_lab/
 **/outputs/security/
 **/security.key
 **/security-anchor*.json
+
+# STEP 13 - Unified PEMZI application
+**/outputs/commercial/
+**/commercial.key
+**/commercial-anchor*.json

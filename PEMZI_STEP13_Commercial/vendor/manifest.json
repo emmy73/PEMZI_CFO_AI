@@ -1,0 +1,51 @@
+[
+  {
+    "step": 6,
+    "archive": "PEMZI_STEP_6_10_Benchmark_Workbench.zip",
+    "sha256": "0d1645137fd9bda09a78cf58fe164d3dd79661a0911bcc4704c89c8901d49d1a",
+    "module": "pemzi_benchmark",
+    "folder": "PEMZI_STEP_6_10_Benchmark_Workbench"
+  },
+  {
+    "step": 7,
+    "archive": "PEMZI_STEP7_Complete_Prompt_Lab.zip",
+    "sha256": "37e81c3e7b951b8292c1dc25c4f990b0910da0ed57c4ca1726588ba5a22d593a",
+    "module": "pemzi_prompt_lab",
+    "folder": "PEMZI_STEP7_Complete_Prompt_Lab"
+  },
+  {
+    "step": 8,
+    "archive": "PEMZI_STEP8_RAG_Workbench.zip",
+    "sha256": "cacd3507521b2b53629d44ffa148c005687a1b7f947821248092fa9b791de107",
+    "module": "pemzi_rag",
+    "folder": "PEMZI_STEP8_RAG_Workbench"
+  },
+  {
+    "step": 9,
+    "archive": "PEMZI_STEP9_Tool_Workbench.zip",
+    "sha256": "dfe5eccc59eff23b53f1bdd8154b9257131684d28af3df09087a34c5d347b61d",
+    "module": "pemzi_tools",
+    "folder": "PEMZI_STEP9_Tool_Workbench"
+  },
+  {
+    "step": 10,
+    "archive": "PEMZI_STEP10_Memory_Workbench.zip",
+    "sha256": "c9b9782c59a8343c2b00daf328ba348753f9ef91e180892c11ffb0cee9d75b28",
+    "module": "pemzi_memory",
+    "folder": "PEMZI_STEP10_Memory_Workbench"
+  },
+  {
+    "step": 11,
+    "archive": "PEMZI_STEP11_Agent_Workbench.zip",
+    "sha256": "d3f0d02ce3c2c63e39633da6d2d426dc68f2e5beb6dc78d781fb9bde91603c12",
+    "module": "pemzi_agent",
+    "folder": "PEMZI_STEP11_Agent_Workbench"
+  },
+  {
+    "step": 12,
+    "archive": "PEMZI_STEP12_Security_Workbench.zip",
+    "sha256": "5145d6e31a6eeefee781e39d2f0ee613646d75d0bb3048aa20563b4034849525",
+    "module": "pemzi_security",
+    "folder": "PEMZI_STEP12_Security_Workbench"
+  }
+]

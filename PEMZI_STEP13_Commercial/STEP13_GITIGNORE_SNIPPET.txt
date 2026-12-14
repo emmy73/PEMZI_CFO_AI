@@ -1,0 +1,4 @@
+# STEP 13: never version operational state or key material
+**/outputs/commercial/
+**/commercial.key
+**/commercial-anchor*.json
