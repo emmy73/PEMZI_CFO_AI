@@ -38,7 +38,7 @@ class BrowserBoundary:
             if message['type']=='http.response.start':
                 from starlette.datastructures import MutableHeaders
                 h=MutableHeaders(scope=message)
-                h.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
+                h.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
             await send(message)
         async def reject(code,text): await Response(text,code)(scope,receive,guarded_send)
         method=scope['method']; headers={k.lower():v for k,v in scope['headers']}
