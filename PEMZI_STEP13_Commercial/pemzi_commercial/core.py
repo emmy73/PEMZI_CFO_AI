@@ -79,6 +79,33 @@ class Commercial(Gateway):
             rows,provenance=reconcile(self,token,proof,text,refs,note); result=analyze(rows)
             return self._insert(db,u,'accounts',{'source':rows,'analysis':result,'input_sha256':hashlib.sha256(text.encode()).hexdigest(),'preferences':self._preferences(db,u,u['username']),'document_provenance':provenance})
     @audit_denial
+    def preview_statements(self,token,files,unit):
+        from .statements import prepare,seal
+        with self.db() as db:
+            u=self._auth(db,token,('analyst',)); self._check_halt(db,u)
+        payload=prepare(files,unit)
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE');u=self._auth(db,token,('analyst',));self._check_halt(db,u)
+            self._event(db,'STATEMENT_PREVIEW',u['username'],u['tenant'],u['project'],status=hashlib.sha256(canonical(payload['sources'])).hexdigest())
+            return seal(self,token,payload)
+    @audit_denial
+    def review_statements(self,token,proof,text,note):
+        from .statements import open_proof,map_records,canonical_records,evaluate as evaluate_fi
+        with self.db() as db:
+            u=self._auth(db,token,('analyst',));self._check_halt(db,u)
+        p=open_proof(self,token,proof)
+        return p,evaluate_fi(p,canonical_records(map_records(p,text,note)))
+    @audit_denial
+    def submit_statements(self,token,proof,text,note):
+        from .statements import open_proof,map_records,canonical_records,evaluate as evaluate_fi,DocumentError
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE');u=self._auth(db,token,('analyst',));self._check_halt(db,u)
+            p=open_proof(self,token,proof);mapped=map_records(p,text,note);source=canonical_records(mapped);analysis=evaluate_fi(p,source)
+            failed=[c for c in analysis['checks'] if c['status']=='FAIL']
+            if failed:raise DocumentError('Reconciliation failed: '+ '; '.join(x['end']+' '+x['check']+' (gap '+x['gap']+' NGN m)' for x in failed[:5])+'. Correct mapping or source before submission.')
+            pr={'sources':p['sources'],'evidence':p['evidence'],'unit':p['unit'],'warnings':p['warnings'],'mapping_csv':text,'mapped':mapped,'note':note.strip(),'proposal':p['proposal']}
+            return self._insert(db,u,'statements',{'source':source,'analysis':analysis,'statement_provenance':pr,'input_sha256':hashlib.sha256(canonical(source)).hexdigest(),'preferences':self._preferences(db,u,u['username'])})
+    @audit_denial
     def submit_policy(self,token,title,text):
         with self.db() as db:
             db.execute('BEGIN IMMEDIATE'); u=self._auth(db,token,('analyst',)); self._check_halt(db,u)
@@ -113,6 +140,9 @@ class Commercial(Gateway):
                 self._check_halt(db,u)
                 if r['kind']=='accounts':
                     if analyze(d['source'])!=d['analysis']: raise IntegrityError('Financial reconciliation changed')
+                elif r['kind']=='statements':
+                    from .statements import validate_snapshot
+                    validate_snapshot(d)
                 else:
                     # First approved competing version wins; all other pending versions are superseded.
                     src=d['source']; key='title' if r['kind']=='policy' else 'key'
@@ -123,7 +153,7 @@ class Commercial(Gateway):
                         # Retire all competing active/pending versions atomically; no stale approval.
                         self._change(db,other,od,'SUPERSEDED'); self._event(db,'ASSET_SUPERSEDE',u['username'],u['tenant'],u['project'],other['id'])
             d['review']={'by':u['username'],'at':self.clock(),'decision':'approve' if approve else 'reject'}
-            status=('APPROVED' if r['kind']=='accounts' else 'ACTIVE') if approve else 'REJECTED'
+            status=('APPROVED' if r['kind'] in ('accounts','statements') else 'ACTIVE') if approve else 'REJECTED'
             self._change(db,r,d,status); self._event(db,'ASSET_DECIDE',u['username'],u['tenant'],u['project'],aid,status); return status
     def _preferences(self,db,u,owner):
         out={}
@@ -161,6 +191,10 @@ class Commercial(Gateway):
         from .reports import render
         with self.db() as db:
             db.execute('BEGIN IMMEDIATE'); u=self._auth(db,token); r=self.find_asset(db,u,aid); d=self.opened(r)
-            if r['kind']!='accounts' or r['status']!='APPROVED' or fmt not in ('xlsx','docx','pdf','json'): raise Denied('Approved financial snapshot required')
-            raw,mime=render(self._pub(r),fmt)
+            if r['kind'] not in ('accounts','statements') or r['status']!='APPROVED' or fmt not in ('xlsx','docx','pdf','json'): raise Denied('Approved financial snapshot required')
+            if r['kind']=='statements':
+                from .statement_reports import render_statement
+                from .statements import validate_snapshot
+                validate_snapshot(d);raw,mime=render_statement(self._pub(r),fmt)
+            else:raw,mime=render(self._pub(r),fmt)
             self._event(db,'REPORT_EXPORT',u['username'],u['tenant'],u['project'],aid,fmt+':'+hashlib.sha256(raw).hexdigest()); return raw,mime

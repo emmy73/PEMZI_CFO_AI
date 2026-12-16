@@ -11,6 +11,8 @@ from pemzi_security.core import Denied, IntegrityError, SESSION_SECONDS
 from .core import Commercial
 from . import ROOT
 from .documents import MAX_FILE, MAX_FILES, MAX_BATCH, FORMATS, DocumentError
+from .statements import FORMATS_FI, MAX_PROOF as FI_PROOF, MAX_REVIEW_BODY, MAX_MAPPING, METRICS, map_records, canonical_records, evaluate as evaluate_fi
+from .statement_reports import dashboard as statement_dashboard
 
 CSS='''*{box-sizing:border-box}body{margin:0;background:#f3f7f8;color:#18343d;font:15px system-ui,sans-serif}header{background:#143c4b;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}main{max-width:1180px;margin:24px auto;padding:0 18px}section{background:white;border:1px solid #d7e3e7;border-radius:12px;padding:22px;margin:16px 0}h1,h2,h3{margin:0 0 12px}h1{font-size:26px}h2{font-size:19px}p{line-height:1.5}small,.muted{color:#526b74}header small{color:#d4e5e7}input,select,textarea{display:block;width:100%;max-width:100%;border:1px solid #a8bec6;border-radius:6px;padding:9px;font:inherit;margin:6px 0 14px;background:white}textarea{font-family:monospace;min-height:110px}button,.btn{background:#087e82;color:white;border:0;border-radius:6px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;margin:3px 5px 3px 0}.secondary{background:#445e69}.danger{background:#a33b37}a{color:#09696d}header a{color:white}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid #dce5e8;overflow-wrap:anywhere}th{background:#eef5f5}.scroll{overflow-x:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.metric{background:#eaf4f3;border-radius:8px;padding:14px}.metric strong{display:block;font-size:24px;margin-top:5px}.warn{background:#fff4db;padding:12px;border-left:4px solid #a66d12}.negative{color:#a33b37}.positive{color:#087e82}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#f0f5f6;padding:14px;border-radius:6px}.bar{height:12px;background:#e3ebee;border-radius:6px;overflow:hidden}.fill{height:100%;background:#087e82}.bad{background:#a33b37}nav{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}label{font-weight:600}'''
 def esc(x):return html.escape(str(x),quote=True)
@@ -49,7 +51,7 @@ class BrowserBoundary:
             if headers.get(b'origin')!=self.origin.encode(): return await reject(403,'Request denied')
             try: size=int(headers.get(b'content-length',b'-1'))
             except ValueError: return await reject(400,'Request denied')
-            limit=MAX_BATCH+65536 if scope['path']=='/documents/preview' else 400000
+            limit=MAX_BATCH+65536 if scope['path'] in ('/documents/preview','/statements/preview') else MAX_REVIEW_BODY if scope['path']=='/statements/submit' else 400000
             if not 0<=size<=limit or b'transfer-encoding' in headers: return await reject(413,'Request too large or length missing')
             chunks=[]; received=0
             while True:
@@ -92,8 +94,8 @@ def create_app(g:Commercial,origin='http://127.0.0.1:8509'):
     @app.exception_handler(Exception)
     async def failure(req,e):return HTMLResponse('<h1>Operation failed</h1><p>Inspect protected operator logs.</p>',500)
     async def fields(req,session=None):
-        batch=req.url.path=='/documents/preview'
-        f=await req.form(max_files=MAX_FILES if batch else 1,max_fields=12,max_part_size=120000)
+        batch=req.url.path in ('/documents/preview','/statements/preview')
+        f=await req.form(max_files=MAX_FILES if batch else 1,max_fields=12,max_part_size=FI_PROOF+1024 if req.url.path=='/statements/submit' else 120000)
         if any(len(f.getlist(k))!=1 for k in f if not(batch and k=='file')) or (batch and any(not isinstance(v,UploadFile) for v in f.getlist('file'))):
             await f.close();raise Denied('Duplicate or invalid form parameters')
         expected=csrf(session if session is not None else req.cookies.get(login_cookie,''))
@@ -106,10 +108,11 @@ def create_app(g:Commercial,origin='http://127.0.0.1:8509'):
         except Denied:
             nonce=secrets.token_urlsafe(32); r=page('Login','<section><h1>Sign in</h1>'+form('/login',csrf(nonce),'<label>Account<input name="username" required maxlength="40" autocomplete="username"></label><label>Password<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>','Sign in')+'</section>'); r.set_cookie(login_cookie,nonce,httponly=True,samesite='strict',max_age=300); r.delete_cookie(cookie); return r
         c=csrf(s); assets=g.list_assets(s); jobs=g.list_jobs(s); nav='<nav><a href="#portfolio">Financial records</a><a href="#knowledge">Knowledge</a><a href="#synthetic">AI demonstration</a><a href="#audit">Governance</a></nav>'
-        body=nav+form('/logout',c,'','Sign out',cls='secondary')+'<section><h1>Financial operations dashboard</h1><div class="grid">'+metric('Scoped records',len(assets))+metric('Awaiting review',sum(r['status']=='PENDING' for r in assets))+metric('Approved financial reports',sum(r['kind']=='accounts' and r['status']=='APPROVED' for r in assets))+metric('Synthetic agent runs',len(jobs))+'</div></section>'
+        body=nav+form('/logout',c,'','Sign out',cls='secondary')+'<section><h1>Financial operations dashboard</h1><div class="grid">'+metric('Scoped records',len(assets))+metric('Awaiting review',sum(r['status']=='PENDING' for r in assets))+metric('Approved financial reports',sum(r['kind'] in ('accounts','statements') and r['status']=='APPROVED' for r in assets))+metric('Synthetic agent runs',len(jobs))+'</div></section>'
         if u['role']=='analyst':
             body+='<section><h2>Submit management accounts</h2><p>NGN million; exact CSV header; 1–120 monthly records. Upload a CSV or paste text (not both).</p><a href="/sample">Download example CSV</a>'+form('/accounts',c,'<label>CSV file<input type="file" name="file" accept=".csv,text/csv"></label><label>Or paste CSV<textarea name="text" placeholder="period,revenue,expense,budget_revenue,budget_expense"></textarea></label><label><input type="checkbox" name="confirm" value="yes" style="width:auto;display:inline" required> I confirm the information is synthetic or properly de-identified.</label>','Calculate and submit for review',extra='enctype="multipart/form-data"')+'</section>'
             body+='<section><h2>Import financial documents</h2><p>PDF, XLSX, DOCX, PPTX, CSV, TSV, TXT and structured JSON. Legacy DOC requires operator-configured Antiword. Select 1–5 documents (4 MiB each, 16 MiB total). All files must use the same reporting unit and entity scope. Extract evidence locally, then review or transcribe monthly amounts. No automatic posting or missing-value estimation.</p>'+form('/documents/preview',c,'<label>Financial documents<input type="file" name="file" multiple required accept="'+','.join(FORMATS)+'"></label><label>Source units<select name="unit" required><option value="">Select explicitly</option><option>NGN</option><option>NGN thousands</option><option>NGN millions</option></select></label><label><input type="checkbox" name="confirm" value="yes" style="width:auto;display:inline" required> Synthetic or properly de-identified document; I am authorized to inspect it.</label>','Extract and review document',extra='enctype="multipart/form-data"')+'</section>'
+            body+='<section><h2>Comprehensive financial intelligence — statements</h2><p>Import 1–5 same-entity documents with common units. XLSX/XLSM static cell extraction excludes controls and never runs formulas. Other formats use existing bounded extraction. Review the periods, account classifications, cached results and missing budgets; no automatic consolidation.</p>'+form('/statements/preview',c,'<label>Financial statement documents<input type="file" name="file" multiple required accept="'+','.join(FORMATS_FI)+'"></label><label>Source units'+select('unit',['','NGN','NGN thousands','NGN millions'])+'</label><label><input type="checkbox" name="confirm" value="yes" required style="width:auto;display:inline"> Authorized synthetic or properly de-identified documents; same entity, scope and reporting units. I retain all originals.</label>','Prepare and map financial statements',extra='enctype="multipart/form-data"')+'</section>'
             body+='<section><h2>Propose contextual memory</h2><p>30-day retention for recall. Presentation only; no authority or currency changes.</p>'+form('/preference',c,'<label>Preference'+select('pair',['report_audience:board','report_audience:executive','report_audience:analyst','response_style:concise','response_style:detailed'])+'</label>','Submit preference')+form('/forget',c,'<label><input type="checkbox" name="confirm" value="yes" required style="width:auto;display:inline"> Forget all my preference records (prior report snapshots remain).</label>','Forget preferences',cls='secondary')+'</section>'
         body+='<section id="portfolio"><h2>Scoped financial records, policies and memory</h2>'
         for a in assets:body+=f'<p><a href="/asset/{esc(a["id"])}">{esc(a["kind"])} · {esc(a["status"])} · {esc(a["id"][:12])}</a> <small>Owner: {esc(a["owner"])}</small></p>'
@@ -176,6 +179,47 @@ def create_app(g:Commercial,origin='http://127.0.0.1:8509'):
             aid=await run_in_threadpool(g.submit_document_accounts,s,f.get('proof'),f.get('text'),f.get('refs'),f.get('note'))
         finally:await f.close()
         return redirect('/asset/'+aid)
+    def statement_review_page(u,s,p,proof,text,note='',analysis=None,error=None):
+        content='<section><a href="/">Cancel / dashboard</a><h1>Review comprehensive financial statements</h1><p class="warn">No financial record submitted. Verify original sources, units, dates, accounting scope and cached values. Preview expires in 15 minutes. Missing data is not zero.</p><h3>Source manifest</h3>'+table(p['sources'],['id','format','source_sha256','formula_cells','cached_numeric','ignored_parts'])+''.join('<p class="warn">'+esc(w)+'</p>' for w in p['warnings'])
+        if error:content+='<p class="warn">'+esc(error)+'</p>'
+        if analysis is not None:content+=statement_dashboard({'analysis':analysis},full=True)
+        content+='<h3>Map financial statement line items</h3><p>Edit one row per metric and period. Use a cell reference shown below, not a typed financial amount. Dates YYYY-MM-DD; SFP start=end; PL/CF use exact inclusive flow dates. Sign 1 retains source sign; -1 reverses it explicitly. Do not combine monthly and cumulative periods, or subtotals with their details. Leave unsupported metrics unmapped.</p><details><summary>Allowed statement and metric codes</summary>'+table([{'Statement':st,'Code':k,'Meaning':v} for st,items in METRICS.items() for k,v in items.items()],['Statement','Code','Meaning'])+'</details>'
+        content+=form('/statements/submit',csrf(s),hidden('proof',proof)+'<label>Mapping CSV<textarea name="mapping" required maxlength="100000" style="min-height:260px">'+esc(text)+'</textarea></label><label>Reconciliation note (scope, units, signs, selected revisions and omissions)<textarea name="note" required minlength="10" maxlength="1000">'+esc(note)+'</textarea></label><label><input type="checkbox" name="confirm" value="yes" required style="width:auto;display:inline"> I verified every selected source value, date, unit and classification. Data is authorized and synthetic/de-identified.</label><button class="secondary" name="intent" value="review" type="submit">Recalculate review only</button>','Submit financial statements for independent review',extra='enctype="multipart/form-data"')
+        content+='<h3>Original static evidence — source coordinates and hierarchy</h3><p>Cached = stored formula result, not recalculated. The original label column indicates indentation; exact source cell references are listed for every numeric cell. Hidden sheet evidence is marked.</p>'+table([{'Source':r['source'],'Sheet / section':r['sheet']+(' (hidden)' if r['hidden'] else ''),'Row':r['row'],'Account path (proposed)': ' / '.join(r.get('account_path',[]))+' ['+r.get('row_role','unclassified')+']','Cells / reference': ' | '.join(f'{r["id"]}:{col} [{kind}] {v}' for col,v,kind in r['cells'])} for r in p['evidence']],['Source','Sheet / section','Row','Account path (proposed)','Cells / reference'])+'</section>'
+        return page('Statement review',content,u)
+    @app.post('/statements/preview')
+    async def statements_preview(req:Request):
+        s=token(req);u=g.whoami(s)
+        if u['role']!='analyst':raise Denied('Analyst required')
+        f=await fields(req,s)
+        try:
+            if f.get('confirm')!='yes':raise Denied('Classification confirmation required')
+            uploads=f.getlist('file');files=[];total=0
+            if not 1<=len(uploads)<=MAX_FILES:raise DocumentError('Choose 1–5 documents.')
+            for file in uploads:
+                if not isinstance(file,UploadFile) or not file.filename:raise DocumentError('Choose valid documents.')
+                ext=Path(file.filename).suffix.lower();raw=await file.read(MAX_FILE+1);total+=len(raw)
+                if ext not in FORMATS_FI or len(raw)>MAX_FILE or total>MAX_BATCH:raise DocumentError('Unsupported type or file limits.')
+                files.append((raw,ext))
+            p,proof=await run_in_threadpool(g.preview_statements,s,files,f.get('unit',''))
+        finally:await f.close()
+        try:a=evaluate_fi(p,canonical_records(map_records(p,p['proposal'],'Unapproved automatic mapping preview.')));error=None
+        except (DocumentError,csv.Error) as e:a=None;error=str(e)
+        return statement_review_page(u,s,p,proof,p['proposal'],analysis=a,error=error)
+    @app.post('/statements/submit')
+    async def statements_submit(req:Request):
+        s=token(req);u=g.whoami(s)
+        if u['role']!='analyst':raise Denied('Analyst required')
+        f=await fields(req,s)
+        try:
+            if f.get('confirm')!='yes':raise Denied('Reconciliation confirmation required')
+            proof=f.get('proof');text=f.get('mapping');note=f.get('note');intent=f.get('intent','submit')
+            if intent not in ('review','submit'):raise Denied('Invalid statement action')
+            p,a=await run_in_threadpool(g.review_statements,s,proof,text,note)
+            if intent=='review' or any(x['status']=='FAIL' for x in a['checks']):return statement_review_page(u,s,p,proof,text,note,a,error='Known reconciliation failures block submission.' if any(x['status']=='FAIL' for x in a['checks']) else None)
+            aid=await run_in_threadpool(g.submit_statements,s,proof,text,note)
+        finally:await f.close()
+        return redirect('/asset/'+aid)
     @app.post('/policy')
     async def policy(req:Request):
         s=token(req);f=await fields(req,s)
@@ -195,12 +239,14 @@ def create_app(g:Commercial,origin='http://127.0.0.1:8509'):
     @app.get('/asset/{aid}')
     def asset(req:Request,aid:str):
         s=token(req);u=g.whoami(s);r=g.get_asset(s,aid);c=csrf(s);d=r['data'];body='<section><a href="/">Dashboard</a><h1>'+esc(r['kind'])+' · '+esc(r['status'])+'</h1><p>Case: '+esc(aid)+'<br>Fingerprint: '+esc(r['fp'])+'</p>'
-        body+=finance_view(d['analysis'])+'<h3>Source and contextual metadata</h3>'+pre({'input_sha256':d['input_sha256'],'preferences':d.get('preferences',{})}) if r['kind']=='accounts' else pre(d)
+        if r['kind']=='statements':
+            body+=statement_dashboard(d)+'<h3>Statement provenance and analyst attestation</h3><p class="warn">Compare mapped amounts, signs, periods and cached results to retained originals. A partial report is not a complete set of financial statements.</p>'+pre({k:v for k,v in d['statement_provenance'].items() if k not in ('evidence','proposal')})+'<details><summary>Retained source evidence</summary>'+pre(d['statement_provenance']['evidence'])+'</details>'
+        else:body+=finance_view(d['analysis'])+'<h3>Source and contextual metadata</h3>'+pre({'input_sha256':d['input_sha256'],'preferences':d.get('preferences',{})}) if r['kind']=='accounts' else pre(d)
         if r['kind']=='accounts' and 'document_provenance' in d:
             body+='<h3>Document provenance and analyst reconciliation</h3><p class="warn">Compare all figures against the retained original (verify SHA-256). Extracted evidence and analyst attestation are not independent assurance.</p>'+pre(d['document_provenance'])
         if u['role']=='reviewer' and r['status']=='PENDING':body+=form('/decide/'+aid,c,hidden('fp',r['fp'])+'<label><input type="checkbox" name="confirm" value="yes" required style="width:auto;display:inline"> I reviewed the exact snapshot and limitations.</label>'+select('decision',['reject','approve']),'Record decision')
         if u['role']=='reviewer' and r['kind']=='policy' and r['status']=='ACTIVE':body+=form('/retire/'+aid,c,'','Retire policy',cls='secondary')
-        if r['kind']=='accounts' and r['status']=='APPROVED':
+        if r['kind'] in ('accounts','statements') and r['status']=='APPROVED':
             body+='<h2>Approved internal draft exports</h2>'+pre(d.get('review',{}))+''.join(form(f'/export/{aid}/{fmt}',c,'','Download '+fmt.upper()) for fmt in ('xlsx','docx','pdf','json'))
         return page('Record',body+'</section>',u)
     @app.post('/decide/{aid}')
