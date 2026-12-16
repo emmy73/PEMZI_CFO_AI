@@ -61,6 +61,17 @@ class Commercial(Gateway):
             self._event(db,'DOCUMENT_PREVIEW',u['username'],u['tenant'],u['project'],status=doc['format']+':'+doc['source_sha256'])
             return result
     @audit_denial
+    def preview_documents(self,token,files,unit):
+        from .documents import combine_documents,issue
+        with self.db() as db:
+            u=self._auth(db,token,('analyst',)); self._check_halt(db,u)
+        doc=combine_documents(files,unit)
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE');u=self._auth(db,token,('analyst',));self._check_halt(db,u)
+            result=issue(self,token,doc,unit)
+            self._event(db,'DOCUMENT_PREVIEW',u['username'],u['tenant'],u['project'],status=doc['format']+':'+doc['source_sha256'])
+            return result
+    @audit_denial
     def submit_document_accounts(self,token,proof,text,refs,note):
         from .documents import reconcile
         with self.db() as db:

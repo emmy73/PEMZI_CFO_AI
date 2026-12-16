@@ -8,7 +8,8 @@ def render(asset,fmt):
     data=asset['data']; a=data['analysis']; rows=a['monthly']+[a['total']]; b=io.BytesIO()
     meta=[('Report status','Approved for internal draft use; professional review before circulation'),('Case ID',asset['id']),('Source fingerprint',asset['fp']),('Reviewed by',data['review']['by']),('Units','NGN million; percentage columns in percentage points'),('Audience preference',data.get('preferences',{}).get('report_audience','Not specified'))]
     if 'document_provenance' in data:
-        pr=data['document_provenance'];meta.extend([('Source document SHA-256',pr['source_sha256']),('Source format / units',pr['format']+' / '+pr['source_unit']),('Document reconciliation','Analyst-attested; independently compare against retained original. Evidence in approved JSON record.')])
+        pr=data['document_provenance'];meta.extend([('Source manifest SHA-256' if pr['format']=='batch' else 'Source document SHA-256',pr['source_sha256']),('Source format / units',pr['format']+' / '+pr['source_unit']),('Document reconciliation','Analyst-attested; independently compare against retained original. Evidence in approved JSON record.')])
+        for source in pr.get('sources',[]):meta.append(('Source '+source['id']+' '+source['format']+' SHA-256',source['source_sha256']))
     if fmt=='json': return json.dumps(asset,indent=2,ensure_ascii=False).encode(),'application/json'
     if fmt=='xlsx':
         from openpyxl import Workbook

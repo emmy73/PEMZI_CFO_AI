@@ -11,6 +11,8 @@ from defusedxml import ElementTree as ET
 from .finance import COLS, parse_csv
 
 MAX_FILE = 4 * 1024 * 1024
+MAX_FILES = 5
+MAX_BATCH = 16 * 1024 * 1024
 MAX_EVIDENCE = 48000
 MAX_ROWS = 1000
 MAX_CELLS = 60
@@ -72,14 +74,27 @@ class Package:
     def __init__(self,raw,ext):
         self.z=zipfile.ZipFile(io.BytesIO(raw)); info=self.z.infolist(); names=[i.filename for i in info]
         if len(info)>1500 or len(set(names))!=len(names) or sum(i.file_size for i in info)>24*1024*1024:raise DocumentError('Office package exceeds safety limits.')
+        self.warnings=[]
+        relbase='http://schemas.openxmlformats.org/officeDocument/2006/relationships/'
         for i in info:
             n=i.filename.lower()
-            if i.flag_bits&1 or i.file_size>8*1024*1024 or '\\' in n or n.startswith('/') or '..' in n.split('/') or 'vbaproject' in n or '/activex/' in n or '/embeddings/' in n or 'externallinks/' in n:
-                raise DocumentError('Encrypted, active, embedded or external-linked Office package not supported.')
+            if i.flag_bits&1:raise DocumentError('Encrypted Office ZIP entry; save an authorized unencrypted copy.')
+            if i.file_size>8*1024*1024:raise DocumentError('An Office package part exceeds 8 MiB uncompressed. Split or simplify the document.')
+            if '\\' in n or n.startswith('/') or '..' in n.split('/'):raise DocumentError('Unsafe Office package path.')
+            if 'vbaproject' in n or '/activex/' in n or '/embeddings/' in n:raise DocumentError('Macro, ActiveX or embedded Office object detected. Use a clean values-only copy.')
+            if 'externallinks/' in n and ext!='.xlsx':raise DocumentError('External Office links not supported in this format.')
             if n.endswith(('.xml','.rels')):
                 root=ET.fromstring(self.z.read(i),forbid_dtd=True)
-                # Never resolve external links. Reject them, including external hyperlinks.
-                if n.endswith('.rels') and any(e.get('TargetMode','').casefold()=='external' for e in root):raise DocumentError('External Office relationships not supported.')
+                if ext=='.xlsx' and 'externallinks/' in n and n.endswith('.xml'):
+                    if root.tag!=S+'externalLink' or any(child.tag!=S+'externalBook' for child in root) or any(x.tag in (S+'ddeLink',S+'oleLink') for x in root.iter()):raise DocumentError('DDE, OLE or unrecognized external workbook content is blocked.')
+                    self.warnings.append('External workbook link metadata ignored; linked values are not retrieved or trusted.')
+                if n.endswith('.rels'):
+                    for r in root:
+                        if r.get('TargetMode','').casefold()!='external':continue
+                        kind=r.get('Type','')
+                        if ext=='.xlsx' and (kind==relbase+'hyperlink' or (kind==relbase+'externalLinkPath' and re.fullmatch(r'xl/externallinks/_rels/externallink\d+\.xml\.rels',n))):
+                            self.warnings.append('External spreadsheet hyperlink or workbook target ignored; no external target is opened.')
+                        else:raise DocumentError('Unsupported external Office relationship; export a clean local copy.')
         expected={'.xlsx':'xl/workbook.xml','.docx':'word/document.xml','.pptx':'ppt/presentation.xml'}[ext]
         if expected not in names or '[Content_Types].xml' not in names:raise DocumentError('File content does not match the Office extension.')
         ct=self.z.read('[Content_Types].xml').lower()
@@ -167,6 +182,7 @@ def extract(raw,ext):
             if ext=='.docx':word(e,pkg)
             elif ext=='.pptx':slides(e,pkg)
             else:workbook(e,raw)
+            e.warnings.extend(dict.fromkeys(pkg.warnings))
         finally:pkg.z.close()
     elif ext=='.pdf':
         from pypdf import PdfReader
@@ -250,10 +266,48 @@ def parse_isolated(raw,ext):
         return result
     finally:SLOTS.release()
 
+def combine_documents(files,unit):
+    """All-or-nothing extraction, single reporting unit and entity scope. Never sum overlapping periods."""
+    if unit not in UNITS:raise DocumentError('Select source units explicitly.')
+    if not isinstance(files,list) or not 1<=len(files)<=MAX_FILES:raise DocumentError('Select 1–5 financial documents.')
+    if any(not isinstance(raw,bytes) or not 1<=len(raw)<=MAX_FILE or ext not in FORMATS for raw,ext in files):raise DocumentError('Unsupported format or document size (4 MiB per file).')
+    if sum(len(raw) for raw,ext in files)>MAX_BATCH:raise DocumentError('Combined upload exceeds 16 MiB.')
+    if len({hashlib.sha256(raw).hexdigest() for raw,ext in files})!=len(files):raise DocumentError('Identical document supplied more than once; remove duplicate file.')
+    if len(files)==1:return parse_isolated(*files[0])
+    evidence=[];sources=[];warnings=[];allrows=[];refs={};overlap=False;manual=False
+    for ix,(raw,ext) in enumerate(files,1):
+        label=f'Document {ix}'
+        try:d=parse_isolated(raw,ext)
+        except DocumentError as exc:raise DocumentError(label+' ('+ext+'): '+str(exc)) from exc
+        sources.append({'id':f'D{ix:02d}','format':ext,'source_sha256':d['source_sha256']})
+        translation={}
+        for r in d['evidence']:
+            eid=f'E{len(evidence)+1:04d}';translation[r['id']]=eid
+            evidence.append({**r,'id':eid,'source_id':f'D{ix:02d}','group':label+' / '+r['group'],'locator':label+' / '+r['locator']})
+        warnings.extend(label+': '+w for w in d['warnings'])
+        text,localrefs,_=suggest(d,unit)
+        if not localrefs:manual=True;continue
+        for r in parse_csv(text):
+            if r['period'] in refs:overlap=True
+            allrows.append(r)
+        for line in localrefs.splitlines():
+            month,ids=line.split('|');refs[month]=[translation[x] for x in ids.split(',')]
+    if len(evidence)>MAX_ROWS or len(json.dumps(evidence,ensure_ascii=False).encode())>MAX_EVIDENCE:raise DocumentError('Combined evidence exceeds review limit. Upload fewer/smaller documents.')
+    manifest=json.dumps(sources,sort_keys=True,separators=(',',':')).encode()
+    d={'format':'batch','source_sha256':hashlib.sha256(manifest).hexdigest(),'sources':sources,'evidence':evidence,'warnings':warnings}
+    if overlap or manual or len(allrows)>120:
+        d['batch_proposed']=','.join(COLS)+'\n';d['batch_refs']=''
+        d['batch_message']='Manual reconciliation required: '+('overlapping periods detected; never add duplicate months automatically.' if overlap else 'one or more files lack a unique complete table, or the month limit is exceeded.')+' Use the source evidence to prepare one row per period.'
+    else:
+        d['batch_proposed']=csv_text(parse_csv(csv_text(allrows)));d['batch_refs']='\n'.join(m+'|'+','.join(refs[m]) for m in sorted(refs));d['batch_message']='Non-overlapping monthly tables combined. Verify same entity, reporting scope and units for every file.'
+    return d
+
 def _cipher(g):return AESGCM(hmac.new(g.mac,b'PEMZI-DOCUMENT-PREVIEW-v1',hashlib.sha256).digest())
 def _aad(session):return b'PEMZI-DOCUMENT-v1:'+hashlib.sha256(session.encode()).digest()
 def issue(g,session,doc,unit):
-    proposed,refs,message=suggest(doc,unit)
+    if doc['format']=='batch':
+        doc=dict(doc);proposed=doc.pop('batch_proposed');refs=doc.pop('batch_refs');message=doc.pop('batch_message')
+    else:proposed,refs,message=suggest(doc,unit)
     payload={'document':doc,'unit':unit,'proposed':proposed,'references':refs,'message':message,'expires':g.clock()+900}
     nonce=os.urandom(12); raw=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode()
     proof=base64.urlsafe_b64encode(nonce+_cipher(g).encrypt(nonce,raw,_aad(session))).decode()
