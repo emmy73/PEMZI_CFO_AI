@@ -39,13 +39,22 @@ def run():
                     def signin(name,password):
                         ctx=browser.new_context(accept_downloads=True); page=ctx.new_page(); page.goto(ORIGIN);page.locator('input[name=username]').fill(name);page.locator('input[name=password]').fill(password);page.get_by_role('button',name='Sign in').click();assert 'Financial operations dashboard' in page.locator('body').inner_text();return ctx,page
                     a,page=signin('analyst_a',replacement);checks.append('native_form_login_after_reset')
-                    page.locator('input[name=file]').set_input_files(str(ROOT/'samples/management_accounts.csv'));page.locator('input[name=confirm]').first.check();page.get_by_role('button',name='Calculate and submit for review').click();assert '350.00' in page.locator('body').inner_text();assert 'PENDING' in page.locator('body').inner_text();url=page.url;checks.append('native_csv_upload')
+                    csv_form=page.locator('form[action="/accounts"]');csv_form.locator('input[name=file]').set_input_files(str(ROOT/'samples/management_accounts.csv'));csv_form.locator('input[name=confirm]').check();page.get_by_role('button',name='Calculate and submit for review').click();assert '350.00' in page.locator('body').inner_text();assert 'PENDING' in page.locator('body').inner_text();url=page.url;checks.append('native_csv_upload')
                     assert page.get_by_role('button',name='Download XLSX').count()==0;checks.append('pending_export_hidden')
                     r,review=signin('reviewer_a',pw);review.goto(url);review.locator('input[name=confirm]').check();review.locator('select[name=decision]').select_option('approve');review.get_by_role('button',name='Record decision').click();assert 'APPROVED' in review.locator('body').inner_text();checks.append('native_reviewer_approval')
                     page.reload()
                     for fmt in ['XLSX','DOCX','PDF','JSON']:
                         with page.expect_download() as d:page.get_by_role('button',name='Download '+fmt).click()
                         assert d.value.path().stat().st_size>0;checks.append('native_export_'+fmt.lower())
+                    # Separate fictional period prevents duplicate canonical account records.
+                    from openpyxl import Workbook
+                    w=Workbook(); ws=w.active; ws.append(['period','revenue','expense','budget_revenue','budget_expense']); ws.append(['2027-01',100,80,90,70]); source=root/'document-fixture.xlsx';w.save(source)
+                    page.goto(ORIGIN); upload=page.locator('form[action="/documents/preview"]');upload.locator('input[name=file]').set_input_files(str(source));upload.locator('select[name=unit]').select_option('NGN millions');upload.locator('input[name=confirm]').check();upload.get_by_role('button',name='Extract and review document').click()
+                    assert 'Review extracted management accounts' in page.locator('body').inner_text();assert '2027-01' in page.locator('textarea[name=text]').input_value();checks.append('native_document_preview')
+                    page.locator('textarea[name=note]').fill('Verified all fictional amounts and source units against the original workbook.');page.locator('input[name=confirm]').check();page.get_by_role('button',name='Calculate and submit for independent review').click();assert 'PENDING' in page.locator('body').inner_text();assert 'Document provenance' in page.locator('body').inner_text();doc_url=page.url;assert page.get_by_role('button',name='Download JSON').count()==0;checks.append('native_document_submission_pending')
+                    review.goto(doc_url);review.locator('input[name=confirm]').check();review.locator('select[name=decision]').select_option('approve');review.get_by_role('button',name='Record decision').click();assert 'APPROVED' in review.locator('body').inner_text();page.reload()
+                    with page.expect_download() as d:page.get_by_role('button',name='Download JSON').click()
+                    result=json.loads(d.value.path().read_text(encoding='utf-8'));assert result['data']['document_provenance']['format']=='.xlsx' and result['data']['analysis']['total']['operating_profit']=='20.0000';checks.append('native_document_approval_export')
                     b,other=signin('analyst_b',pw);resp=other.goto(url);assert resp.status==403;checks.append('cross_tenant_denied')
                     page.goto(ORIGIN);page.get_by_role('button',name='Sign out').click();assert page.goto(url).status==403;checks.append('logout_revokes_session')
                 finally: browser.close()

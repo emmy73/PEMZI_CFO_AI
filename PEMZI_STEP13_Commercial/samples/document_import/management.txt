@@ -1,0 +1,4 @@
+period | revenue | expense | budget_revenue | budget_expense
+2026-10 | 500 | 400 | 480 | 390
+2026-11 | 540 | 420 | 550 | 410
+2026-12 | 580 | 450 | 600 | 430

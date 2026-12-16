@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--browser',action='store_true');a=p.parse_args();out=ROOT/'outputs'/'step14'/datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ');out.mkdir(parents=True)
- steps=[('dependencies',['-m','pip','check']),('commercial',['-m','pytest','tests/test_commercial.py','-q']),('regressions',['run_regressions.py']),('assurance',['-m','pytest','tests/test_step14_assurance.py','-q']),('mock_qa',['-m','pemzi_commercial.cli','qa'])]
+ steps=[('dependencies',['-m','pip','check']),('commercial',['-m','pytest','tests/test_commercial.py','-q']),('regressions',['run_regressions.py']),('assurance',['-m','pytest','tests/test_step14_assurance.py','-q']),('document_import',['-m','pytest','tests/test_document_import.py','-q']),('mock_qa',['-m','pemzi_commercial.cli','qa'])]
  if a.browser:steps.append(('native_browser',['assurance/browser_smoke.py']))
  results=[]
  for name,args in steps:

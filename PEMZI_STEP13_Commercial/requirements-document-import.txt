@@ -1,0 +1,3 @@
+# Additive only; do not replace your remediated STEP 14 dependency baseline.
+# Office XML protection; use the approved compatible version and re-audit.
+defusedxml>=0.7.1,<1

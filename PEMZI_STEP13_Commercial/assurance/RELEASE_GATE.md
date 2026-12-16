@@ -6,8 +6,8 @@ Do not treat a passing automated screen as independent security, financial or le
 | Gate | Required evidence | Proposed accountable owner |
 |---|---|---|
 | Source control | Reviewed commit, source diff, immutable new candidate tag, clean tested source | Technology lead |
-| Windows tests | 38 application, 488 vendor, 6 additional assurance tests; pip check | Engineering |
-| Browser UAT | Real browser login after reset; CSV upload; reviewer approval/rejection; 4 downloads; isolation | Product owner |
+| Windows tests | 38 application, 488 vendor, 6 additional assurance, 34 required document-import tests (plus optional legacy DOC); pip check | Engineering |
+| Browser UAT | Real browser login after reset; CSV upload; document preview, reconciliation and approval; reviewer approval/rejection; 4 downloads; isolation | Product owner |
 | Financial accuracy | Independently prepared reconciliation against reference datasets, signs, zero denominators, missing months | CFO |
 | Dependency assurance | Exact environment inventory, advisory results, SBOM, reviewed remediation, no unaccepted critical/high findings | Security |
 | Operational recovery | Protected backups, separate key/anchor custody, isolated restore, session revocation, agreed measured RTO/RPO | Operations |

@@ -1,0 +1,23 @@
+[
+  {
+    "period": "2026-10",
+    "revenue": "500",
+    "expense": "400",
+    "budget_revenue": "480",
+    "budget_expense": "390"
+  },
+  {
+    "period": "2026-11",
+    "revenue": "540",
+    "expense": "420",
+    "budget_revenue": "550",
+    "budget_expense": "410"
+  },
+  {
+    "period": "2026-12",
+    "revenue": "580",
+    "expense": "450",
+    "budget_revenue": "600",
+    "budget_expense": "430"
+  }
+]

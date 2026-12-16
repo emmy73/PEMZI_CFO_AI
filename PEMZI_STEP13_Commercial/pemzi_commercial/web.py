@@ -1,5 +1,6 @@
 """Single local browser entry point. No exposed developer or arbitrary tool routes."""
 import html, hmac, hashlib, json, os, secrets, csv
+from pathlib import Path
 from urllib.parse import parse_qs
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -9,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from pemzi_security.core import Denied, IntegrityError, SESSION_SECONDS
 from .core import Commercial
 from . import ROOT
+from .documents import MAX_FILE, FORMATS, DocumentError
 
 CSS='''*{box-sizing:border-box}body{margin:0;background:#f3f7f8;color:#18343d;font:15px system-ui,sans-serif}header{background:#143c4b;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}main{max-width:1180px;margin:24px auto;padding:0 18px}section{background:white;border:1px solid #d7e3e7;border-radius:12px;padding:22px;margin:16px 0}h1,h2,h3{margin:0 0 12px}h1{font-size:26px}h2{font-size:19px}p{line-height:1.5}small,.muted{color:#526b74}header small{color:#d4e5e7}input,select,textarea{display:block;width:100%;max-width:100%;border:1px solid #a8bec6;border-radius:6px;padding:9px;font:inherit;margin:6px 0 14px;background:white}textarea{font-family:monospace;min-height:110px}button,.btn{background:#087e82;color:white;border:0;border-radius:6px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;margin:3px 5px 3px 0}.secondary{background:#445e69}.danger{background:#a33b37}a{color:#09696d}header a{color:white}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid #dce5e8;overflow-wrap:anywhere}th{background:#eef5f5}.scroll{overflow-x:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.metric{background:#eaf4f3;border-radius:8px;padding:14px}.metric strong{display:block;font-size:24px;margin-top:5px}.warn{background:#fff4db;padding:12px;border-left:4px solid #a66d12}.negative{color:#a33b37}.positive{color:#087e82}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#f0f5f6;padding:14px;border-radius:6px}.bar{height:12px;background:#e3ebee;border-radius:6px;overflow:hidden}.fill{height:100%;background:#087e82}.bad{background:#a33b37}nav{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}label{font-weight:600}'''
 def esc(x):return html.escape(str(x),quote=True)
@@ -47,13 +49,14 @@ class BrowserBoundary:
             if headers.get(b'origin')!=self.origin.encode(): return await reject(403,'Request denied')
             try: size=int(headers.get(b'content-length',b'-1'))
             except ValueError: return await reject(400,'Request denied')
-            if not 0<=size<=400000 or b'transfer-encoding' in headers: return await reject(413,'Request too large or length missing')
+            limit=MAX_FILE+65536 if scope['path']=='/documents/preview' else 400000
+            if not 0<=size<=limit or b'transfer-encoding' in headers: return await reject(413,'Request too large or length missing')
             chunks=[]; received=0
             while True:
                 message=await receive()
                 if message['type']=='http.disconnect': return
                 chunk=message.get('body',b''); received+=len(chunk)
-                if received>400000: return await reject(413,'Request too large')
+                if received>limit: return await reject(413,'Request too large')
                 chunks.append(chunk)
                 if not message.get('more_body',False): break
             if received!=size: return await reject(400,'Invalid request length')
@@ -80,6 +83,9 @@ def create_app(g:Commercial,origin='http://127.0.0.1:8509'):
     async def denied(req,e): return HTMLResponse('<h1>Operation denied</h1><a href="/">Return</a>',403)
     @app.exception_handler(IntegrityError)
     async def integrity(req,e):return HTMLResponse('<h1>Integrity check failed</h1><p>Stop and contact the trusted operator.</p>',409)
+    @app.exception_handler(DocumentError)
+    async def document_invalid(req,e):
+        response=page('Document review required','<section><h1>Document review required</h1><p>'+esc(str(e))+'</p><p><a href="/">Return and upload again</a></p></section>'); response.status_code=400; return response
     @app.exception_handler(ValueError)
     @app.exception_handler(csv.Error)
     async def invalid(req,e):return HTMLResponse('<h1>Invalid input</h1><p>Check the documented format, limits and allowed values.</p><a href="/">Return</a>',400)
@@ -101,6 +107,7 @@ def create_app(g:Commercial,origin='http://127.0.0.1:8509'):
         body=nav+form('/logout',c,'','Sign out',cls='secondary')+'<section><h1>Financial operations dashboard</h1><div class="grid">'+metric('Scoped records',len(assets))+metric('Awaiting review',sum(r['status']=='PENDING' for r in assets))+metric('Approved financial reports',sum(r['kind']=='accounts' and r['status']=='APPROVED' for r in assets))+metric('Synthetic agent runs',len(jobs))+'</div></section>'
         if u['role']=='analyst':
             body+='<section><h2>Submit management accounts</h2><p>NGN million; exact CSV header; 1–120 monthly records. Upload a CSV or paste text (not both).</p><a href="/sample">Download example CSV</a>'+form('/accounts',c,'<label>CSV file<input type="file" name="file" accept=".csv,text/csv"></label><label>Or paste CSV<textarea name="text" placeholder="period,revenue,expense,budget_revenue,budget_expense"></textarea></label><label><input type="checkbox" name="confirm" value="yes" style="width:auto;display:inline" required> I confirm the information is synthetic or properly de-identified.</label>','Calculate and submit for review',extra='enctype="multipart/form-data"')+'</section>'
+            body+='<section><h2>Import financial documents</h2><p>PDF, XLSX, DOCX, PPTX, CSV, TSV, TXT and structured JSON. Legacy DOC requires operator-configured Antiword. Maximum 4 MiB. Extract evidence locally, select source units, then review or transcribe monthly amounts. No automatic posting or missing-value estimation.</p>'+form('/documents/preview',c,'<label>Financial document<input type="file" name="file" required accept="'+','.join(FORMATS)+'"></label><label>Source units<select name="unit" required><option value="">Select explicitly</option><option>NGN</option><option>NGN thousands</option><option>NGN millions</option></select></label><label><input type="checkbox" name="confirm" value="yes" style="width:auto;display:inline" required> Synthetic or properly de-identified document; I am authorized to inspect it.</label>','Extract and review document',extra='enctype="multipart/form-data"')+'</section>'
             body+='<section><h2>Propose contextual memory</h2><p>30-day retention for recall. Presentation only; no authority or currency changes.</p>'+form('/preference',c,'<label>Preference'+select('pair',['report_audience:board','report_audience:executive','report_audience:analyst','response_style:concise','response_style:detailed'])+'</label>','Submit preference')+form('/forget',c,'<label><input type="checkbox" name="confirm" value="yes" required style="width:auto;display:inline"> Forget all my preference records (prior report snapshots remain).</label>','Forget preferences',cls='secondary')+'</section>'
         body+='<section id="portfolio"><h2>Scoped financial records, policies and memory</h2>'
         for a in assets:body+=f'<p><a href="/asset/{esc(a["id"])}">{esc(a["kind"])} · {esc(a["status"])} · {esc(a["id"][:12])}</a> <small>Owner: {esc(a["owner"])}</small></p>'
@@ -131,6 +138,35 @@ def create_app(g:Commercial,origin='http://127.0.0.1:8509'):
             if text.strip() or not file.filename.lower().endswith('.csv'):raise ValueError('Upload one CSV or paste text')
             text=(await file.read(100001)).decode('utf-8-sig');await file.close()
         aid=await run_in_threadpool(g.submit_accounts,s,text);return redirect('/asset/'+aid)
+    @app.post('/documents/preview')
+    async def document_preview(req:Request):
+        s=token(req); u=g.whoami(s)
+        if u['role']!='analyst':raise Denied('Analyst required')
+        f=await fields(req,s)
+        try:
+            if f.get('confirm')!='yes':raise Denied('Classification confirmation required')
+            file=f.get('file')
+            if not isinstance(file,UploadFile) or not file.filename:raise DocumentError('Choose one financial document.')
+            ext=Path(file.filename).suffix.lower()
+            if ext not in FORMATS:raise DocumentError('Unsupported file type. Save as DOCX, XLSX, PPTX, text PDF, CSV or TXT.')
+            raw=await file.read(MAX_FILE+1)
+            payload,proof=await run_in_threadpool(g.preview_document,s,raw,ext,f.get('unit',''))
+        finally:await f.close()
+        doc=payload['document']; evidence=[{'ID':r['id'],'Source location':r['locator'],'Extracted cells': ' | '.join(r['cells'])} for r in doc['evidence']]
+        body='<section><a href="/">Cancel / dashboard</a><h1>Review extracted management accounts</h1><p class="warn">No financial record has been submitted. Review against the original document. Do not infer unavailable budget figures, use totals as months, or enter another currency. Preview expires in 15 minutes.</p><p>Format: '+esc(doc['format'])+' · Source units: '+esc(payload['unit'])+' · SHA-256: '+esc(doc['source_sha256'])+'</p><p>'+esc(payload['message'])+'</p>'+''.join('<p class="warn">'+esc(w)+'</p>' for w in doc['warnings'])+table(evidence,['ID','Source location','Extracted cells'])
+        fields_html=hidden('proof',proof)+'<label>Normalized monthly CSV — NGN millions<textarea name="text" required maxlength="100000">'+esc(payload['proposed'])+'</textarea></label><p>Required columns: period,revenue,expense,budget_revenue,budget_expense. Each period must be YYYY-MM. Amounts must be nonnegative, at most four decimal places. Do not submit missing values as zero.</p><label>Evidence mapping — one line per period, YYYY-MM|E0001,E0002<textarea name="refs" required maxlength="20000">'+esc(payload['references'])+'</textarea></label><label>Reconciliation note (include corrections, unit conversion and accounting scope)<textarea name="note" required minlength="10" maxlength="1000"></textarea></label><label><input type="checkbox" name="confirm" value="yes" required style="width:auto;display:inline"> I compared all amounts, units and periods with the original and confirmed synthetic or properly de-identified data. I retain the original for independent review.</label>'
+        body+=form('/documents/submit',csrf(s),fields_html,'Calculate and submit for independent review',extra='enctype="multipart/form-data"')+'</section>'
+        return page('Document evidence',body,u)
+    @app.post('/documents/submit')
+    async def document_submit(req:Request):
+        s=token(req); u=g.whoami(s)
+        if u['role']!='analyst':raise Denied('Analyst required')
+        f=await fields(req,s)
+        try:
+            if f.get('confirm')!='yes':raise Denied('Reconciliation confirmation required')
+            aid=await run_in_threadpool(g.submit_document_accounts,s,f.get('proof'),f.get('text'),f.get('refs'),f.get('note'))
+        finally:await f.close()
+        return redirect('/asset/'+aid)
     @app.post('/policy')
     async def policy(req:Request):
         s=token(req);f=await fields(req,s)
@@ -151,6 +187,8 @@ def create_app(g:Commercial,origin='http://127.0.0.1:8509'):
     def asset(req:Request,aid:str):
         s=token(req);u=g.whoami(s);r=g.get_asset(s,aid);c=csrf(s);d=r['data'];body='<section><a href="/">Dashboard</a><h1>'+esc(r['kind'])+' · '+esc(r['status'])+'</h1><p>Case: '+esc(aid)+'<br>Fingerprint: '+esc(r['fp'])+'</p>'
         body+=finance_view(d['analysis'])+'<h3>Source and contextual metadata</h3>'+pre({'input_sha256':d['input_sha256'],'preferences':d.get('preferences',{})}) if r['kind']=='accounts' else pre(d)
+        if r['kind']=='accounts' and 'document_provenance' in d:
+            body+='<h3>Document provenance and analyst reconciliation</h3><p class="warn">Compare all figures against the retained original (verify SHA-256). Extracted evidence and analyst attestation are not independent assurance.</p>'+pre(d['document_provenance'])
         if u['role']=='reviewer' and r['status']=='PENDING':body+=form('/decide/'+aid,c,hidden('fp',r['fp'])+'<label><input type="checkbox" name="confirm" value="yes" required style="width:auto;display:inline"> I reviewed the exact snapshot and limitations.</label>'+select('decision',['reject','approve']),'Record decision')
         if u['role']=='reviewer' and r['kind']=='policy' and r['status']=='ACTIVE':body+=form('/retire/'+aid,c,'','Retire policy',cls='secondary')
         if r['kind']=='accounts' and r['status']=='APPROVED':

@@ -49,6 +49,25 @@ class Commercial(Gateway):
             rows=parse_csv(text); result=analyze(rows)
             return self._insert(db,u,'accounts',{'source':rows,'analysis':result,'input_sha256':hashlib.sha256(text.encode()).hexdigest(),'preferences':self._preferences(db,u,u['username'])})
     @audit_denial
+    def preview_document(self,token,raw,ext,unit):
+        from .documents import parse_isolated,issue,UNITS,DocumentError
+        if unit not in UNITS: raise DocumentError('Select source units.')
+        with self.db() as db:
+            u=self._auth(db,token,('analyst',)); self._check_halt(db,u)
+        doc=parse_isolated(raw,ext)
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE'); u=self._auth(db,token,('analyst',)); self._check_halt(db,u)
+            result=issue(self,token,doc,unit)
+            self._event(db,'DOCUMENT_PREVIEW',u['username'],u['tenant'],u['project'],status=doc['format']+':'+doc['source_sha256'])
+            return result
+    @audit_denial
+    def submit_document_accounts(self,token,proof,text,refs,note):
+        from .documents import reconcile
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE'); u=self._auth(db,token,('analyst',)); self._check_halt(db,u)
+            rows,provenance=reconcile(self,token,proof,text,refs,note); result=analyze(rows)
+            return self._insert(db,u,'accounts',{'source':rows,'analysis':result,'input_sha256':hashlib.sha256(text.encode()).hexdigest(),'preferences':self._preferences(db,u,u['username']),'document_provenance':provenance})
+    @audit_denial
     def submit_policy(self,token,title,text):
         with self.db() as db:
             db.execute('BEGIN IMMEDIATE'); u=self._auth(db,token,('analyst',)); self._check_halt(db,u)
